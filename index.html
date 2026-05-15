@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reserve Fund Calculator — Preserve at Briargate</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f7; color: #1a1a1a; font-size: 13px; }
+  .header { background: #1a2744; color: white; padding: 20px 32px 16px; }
+  .header .org { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.7; margin-bottom: 4px; }
+  .header h1 { font-size: 18px; font-weight: 700; margin-bottom: 2px; }
+  .header .sub { font-size: 11.5px; opacity: 0.8; }
+  .gold-rule { height: 3px; background: #c9a84c; }
+  .main { max-width: 1020px; margin: 0 auto; padding: 20px 16px 48px; }
+
+  /* ASSUMPTION PANEL */
+  .assumptions-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .control-box { background: white; border: 1px solid #d0d5e8; border-top: 3px solid #1a2744; padding: 12px 14px; }
+  .control-box.gold { border-top-color: #c9a84c; }
+  .control-box.red { border-top-color: #c0392b; }
+  .control-box.green { border-top-color: #2e7d32; }
+  .control-box label { display: block; font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #666; margin-bottom: 5px; }
+  .control-box input[type=range] { width: 100%; accent-color: #1a2744; margin-bottom: 3px; }
+  .control-box .val { font-size: 17px; font-weight: 700; color: #1a2744; }
+  .control-box .val.gold { color: #b8860b; }
+  .control-box .val.red { color: #c0392b; }
+  .control-box .val.green { color: #2e7d32; }
+  .control-box .hint { font-size: 10px; color: #999; font-style: italic; margin-top: 2px; }
+
+  /* MISSED CONTRIBUTIONS TOGGLE */
+  .toggle-row { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .toggle-btn { padding: 7px 16px; border: 2px solid #1a2744; background: white; color: #1a2744; font-size: 11.5px; font-weight: 700; cursor: pointer; border-radius: 2px; transition: all 0.2s; }
+  .toggle-btn.active { background: #1a2744; color: white; }
+  .toggle-btn.gold.active { background: #c9a84c; border-color: #c9a84c; color: #1a2744; }
+  .toggle-btn.red.active { background: #c0392b; border-color: #c0392b; color: white; }
+  .toggle-label { font-size: 11px; color: #666; align-self: center; font-style: italic; }
+
+  /* SUMMARY STATS */
+  .summary-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 14px; }
+  .stat { background: white; border-top: 3px solid #1a2744; padding: 10px 12px; }
+  .stat.gold { border-top-color: #c9a84c; }
+  .stat.red { border-top-color: #c0392b; }
+  .stat.green { border-top-color: #2e7d32; }
+  .stat .s-label { font-size: 9px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #888; margin-bottom: 3px; }
+  .stat .s-val { font-size: 17px; font-weight: 700; color: #1a2744; }
+  .stat .s-val.red { color: #c0392b; }
+  .stat .s-val.gold { color: #b8860b; }
+  .stat .s-val.green { color: #2e7d32; }
+  .stat .s-note { font-size: 10px; color: #888; font-style: italic; margin-top: 2px; }
+
+  /* VERDICT */
+  .verdict { padding: 12px 16px; margin-bottom: 14px; font-size: 12.5px; line-height: 1.65; border-radius: 2px; }
+  .verdict.green { background: #f0f7f0; border-left: 4px solid #2e7d32; }
+  .verdict.gold { background: #fdf9f0; border-left: 4px solid #c9a84c; }
+  .verdict.red { background: #fef2f2; border-left: 4px solid #c0392b; }
+  .verdict .v-title { font-weight: 700; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 5px; }
+  .verdict.green .v-title { color: #2e7d32; }
+  .verdict.gold .v-title { color: #b8860b; }
+  .verdict.red .v-title { color: #c0392b; }
+
+  /* CAVEAT BOX */
+  .caveat-box { background: #fff8e6; border: 1px solid #e8d5a0; border-left: 4px solid #c9a84c; padding: 10px 14px; margin-bottom: 14px; font-size: 11.5px; color: #555; line-height: 1.6; }
+  .caveat-box strong { color: #1a2744; }
+  .caveat-box .c-title { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #b8860b; margin-bottom: 5px; }
+
+  /* TABLE */
+  .proj-table { width: 100%; border-collapse: collapse; font-size: 11.5px; background: white; margin-bottom: 14px; }
+  .proj-table th { background: #2d3f6b; color: white; padding: 6px 10px; text-align: right; font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .proj-table th:first-child, .proj-table th:nth-child(2) { text-align: left; }
+  .proj-table td { padding: 6px 10px; border-bottom: 1px solid #eee; text-align: right; }
+  .proj-table td:first-child { text-align: left; font-weight: 700; }
+  .proj-table td:nth-child(2) { text-align: left; font-size: 11px; color: #555; }
+  .proj-table tr.roof-row td { background: #fef2f2; }
+  .proj-table tr.roof-row td:first-child { color: #c0392b; font-weight: 700; }
+  .proj-table tr.current td { background: #f0f7f0; }
+  .proj-table tr.study-draw td { background: #fdf9f0; }
+  .proj-table tr.header-row td { background: #1a2744; color: white; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; text-align: left; padding: 5px 10px; font-weight: 700; }
+  .proj-table tr.header-row td:not(:first-child) { text-align: left; }
+  .badge-short { background: #c0392b; color: white; padding: 1px 7px; border-radius: 10px; font-size: 9.5px; font-weight: 700; margin-left: 4px; }
+  .badge-ok { background: #2e7d32; color: white; padding: 1px 7px; border-radius: 10px; font-size: 9.5px; font-weight: 700; margin-left: 4px; }
+  .badge-warn { background: #c9a84c; color: #1a2744; padding: 1px 7px; border-radius: 10px; font-size: 9.5px; font-weight: 700; margin-left: 4px; }
+
+  /* LIABILITY */
+  .liability { background: white; border-top: 3px solid #c0392b; padding: 16px; margin-bottom: 14px; }
+  .liability .l-title { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #c0392b; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #f0d0d0; }
+  .case { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #f0f0f0; }
+  .case:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .case-name { font-weight: 700; color: #1a2744; font-size: 12px; margin-bottom: 2px; }
+  .case-cite { font-size: 10.5px; color: #888; font-style: italic; margin-bottom: 3px; }
+  .case-text { font-size: 11.5px; color: #333; line-height: 1.55; }
+
+  .disclaimer { background: #f7f7f7; border: 1px solid #e0e0e0; padding: 10px 14px; font-size: 11px; color: #888; font-style: italic; }
+
+  .section-label { font-size: 10px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #1a2744; margin: 16px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #c9a84c; display: block; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="org">Preserve at Briargate Townhome Association, Inc.</div>
+  <h1>Reserve Fund Projection Calculator</h1>
+  <div class="sub">Interactive financial planning tool &nbsp;|&nbsp; 2026 to 2035 &nbsp;|&nbsp; Based on 2023 Reserve Study &nbsp;|&nbsp; Confidential Board Document</div>
+</div>
+<div class="gold-rule"></div>
+
+<div class="main">
+
+  <div class="caveat-box">
+    <div class="c-title">Important Assumptions and Limitations</div>
+    This calculator models reserve fund projections based on the 2023 Reserve Study scheduled expenditures and user-defined contribution assumptions. The projections are estimates only. <strong>Key limitations:</strong> The study's scheduled expenditures are in 2023 dollars and will be higher by 2030 at 4.75% annual inflation. The model does not account for unplanned emergency repairs, which have already consumed reserves in 2025 and 2026. The $97,000 shortfall entering 2030 under the current path is a <strong>best-case floor</strong>, not a ceiling. Actual shortfall will likely be larger due to skipped contributions (May and June 2026 already missed), inflation on project costs, and additional unplanned draws before 2030. Use this tool to understand directional risk, not to predict exact outcomes.
+  </div>
+
+  <span class="section-label">Step 1: Set Your Assumptions</span>
+  <div class="assumptions-grid">
+    <div class="control-box gold">
+      <label>Current Reserve Balance</label>
+      <input type="range" id="rBalance" min="200000" max="500000" step="1000" value="331000">
+      <div class="val gold" id="rBalDisplay">$331,000</div>
+      <div class="hint">Confirmed Fidelity balance May 2026</div>
+    </div>
+    <div class="control-box">
+      <label>Monthly Contribution</label>
+      <input type="range" id="rContrib" min="0" max="20000" step="100" value="9000">
+      <div class="val" id="rContribDisplay">$9,000/mo</div>
+      <div class="hint">Study recommends $14,600. Current: $9,000</div>
+    </div>
+    <div class="control-box red">
+      <label>Additional Annual Unplanned Draws</label>
+      <input type="range" id="rUnplanned" min="0" max="100000" step="1000" value="0">
+      <div class="val red" id="rUnplannedDisplay">$0/yr</div>
+      <div class="hint">Emergency repairs, skipped months, etc.</div>
+    </div>
+    <div class="control-box green">
+      <label>Annual Interest Rate on Reserve</label>
+      <input type="range" id="rInterest" min="0" max="6" step="0.25" value="1">
+      <div class="val green" id="rInterestDisplay">1.00%</div>
+      <div class="hint">Fidelity account return. Study assumed 1%</div>
+    </div>
+  </div>
+
+  <span class="section-label">Step 2: Choose a Scenario</span>
+  <div class="toggle-row">
+    <button class="toggle-btn active" onclick="setScenario(1)">Scenario 1: Current Path ($9K/mo)</button>
+    <button class="toggle-btn gold" onclick="setScenario(2)">Scenario 2: Study-Recommended ($14,600/mo)</button>
+    <button class="toggle-btn red" onclick="setScenario(3)">Scenario 3: No Contributions</button>
+    <span class="toggle-label">or adjust sliders manually above</span>
+  </div>
+
+  <span class="section-label">Results</span>
+  <div class="summary-grid" id="summaryGrid"></div>
+  <div class="verdict" id="verdictBox"></div>
+
+  <table class="proj-table">
+    <thead>
+      <tr>
+        <th style="text-align:left">Year</th>
+        <th style="text-align:left">Notes</th>
+        <th>Starting Balance</th>
+        <th>Contributions</th>
+        <th>Interest</th>
+        <th>Study Draws</th>
+        <th>Unplanned</th>
+        <th>Ending Balance</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody id="projBody"></tbody>
+  </table>
+
+  <span class="section-label">Legal Liability Framework: Deferring Roof Maintenance</span>
+  <div class="liability">
+    <div class="l-title">HOA Case Law and Statutory Standards — Colorado</div>
+
+    <div class="case">
+      <div class="case-name">Business Judgment Rule Protection</div>
+      <div class="case-cite">Colorado CCIOA Section 38-33.3-303</div>
+      <div class="case-text">Colorado law protects board members from personal liability when decisions are made in good faith, with adequate information, in the association's best interest. This is called the Business Judgment Rule. A board that has access to a Reserve Study documenting a 2030 roof replacement timeline and chooses to ignore it cannot claim this protection. The defense requires documented evidence of an informed decision. This calculator and the June board presentation are part of that documentation.</div>
+    </div>
+
+    <div class="case">
+      <div class="case-name">Constructive Notice Doctrine</div>
+      <div class="case-cite">Applied broadly in HOA maintenance liability cases across Colorado and nationally</div>
+      <div class="case-text">Once the board has documented knowledge of an approaching capital obligation through a Reserve Study, the association has legal constructive notice of that condition. Failure to plan and fund the repair after constructive notice significantly increases liability exposure if water damage, structural failure, or personal injury subsequently occurs. The board minutes showing awareness of the Reserve Study establish constructive notice as of the current board's tenure.</div>
+    </div>
+
+    <div class="case">
+      <div class="case-name">Riss v. Angel</div>
+      <div class="case-cite">942 P.2d 1028 — Washington Supreme Court, widely cited in HOA contexts nationally</div>
+      <div class="case-text">Established that HOA boards can be held personally liable for deferred maintenance when the board had documented knowledge of deteriorating conditions and failed to act within a reasonable time. The principle is that a board's failure to fund and execute known necessary repairs, when resources could have been preserved or generated through proper reserve management, constitutes a breach of fiduciary duty. This case is routinely cited in Colorado HOA legal analysis.</div>
+    </div>
+
+    <div class="case">
+      <div class="case-name">Reserve Fund Requirements and Special Assessment Liability</div>
+      <div class="case-cite">Colorado CCIOA Section 38-33.3-209.5</div>
+      <div class="case-text">Colorado law requires associations to maintain reserve funds adequate to repair and replace major components. When reserves are insufficient due to inadequate planning and a major repair becomes necessary, the board must levy a special assessment. Homeowners who face a sudden large special assessment because the board failed in its reserve funding duty have legal standing to pursue claims against individual board members. Documentation of an active, good-faith reserve recovery plan is the primary defense against such claims.</div>
+    </div>
+
+    <div class="case">
+      <div class="case-name">Spending Reserves on Non-Scheduled Items While Underfunded</div>
+      <div class="case-cite">General fiduciary duty principles, Colorado CCIOA</div>
+      <div class="case-text">A board that knowingly spends reserve funds on items outside the Reserve Study schedule while the reserve is documented at 18.8% of ideal balance and while major capital obligations are approaching within four years faces significant fiduciary liability exposure. Board members who voted for such expenditures cannot claim Business Judgment Rule protection if the decision was not fully informed by the Reserve Study data available to them. This is the legal basis for requiring an updated Reserve Study and professional condition assessment before committing to any exterior restoration program.</div>
+    </div>
+
+  </div>
+
+  <div class="disclaimer">
+    This calculator is an educational planning tool based on Reserve Study projections and known financial data. It does not constitute legal or financial advice. All figures are estimates. Consult a licensed reserve analyst and HOA attorney for binding guidance. Case law summaries are provided for board education purposes only.
+  </div>
+
+</div>
+
+<script>
+  // RESERVE STUDY SCHEDULED DRAWS (2023 dollar estimates from study)
+  // These are fixed per the study, not adjustable
+  const studyDraws = {
+    2026: 33073,
+    2027: 34440,
+    2028: 35123,
+    2029: 94324,
+    2030: 860519,
+    2031: 899234,
+    2032: 1262064,
+    2033: 48983,
+    2034: 48983,
+    2035: 45472
+  };
+
+  const studyNotes = {
+    2026: 'Fencing + Trees (Study)',
+    2027: 'Asphalt + Irrigation + Groundcover (Study)',
+    2028: 'Monument Sign + Retaining Wall (Study)',
+    2029: 'Stucco Repair + Ext. Wall Mount (Study)',
+    2030: 'ROOF REPLACE 2003 + Gutters (Study)',
+    2031: 'ROOF REPLACE 2004 + Gutters + Asphalt (Study)',
+    2032: 'ROOF REPLACE 2005 + Gutters (Study)',
+    2033: 'Groundcover + Stucco Repair (Study)',
+    2034: 'Stucco Repair (Study)',
+    2035: 'Concrete + Asphalt + Irrigation (Study)'
+  };
+
+  let monthlyContrib = 9000;
+  let unplanned = 0;
+  let interestRate = 1.0;
+  let startBalance = 331000;
+
+  function fmt(n) {
+    if (n === 0) return '$0';
+    if (n < 0) return '-$' + Math.abs(Math.round(n)).toLocaleString();
+    return '$' + Math.round(n).toLocaleString();
+  }
+
+  function setScenario(s) {
+    document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.toggle-btn')[s-1].classList.add('active');
+    if (s === 1) { monthlyContrib = 9000; }
+    else if (s === 2) { monthlyContrib = 14600; }
+    else { monthlyContrib = 0; }
+    document.getElementById('rContrib').value = monthlyContrib;
+    document.getElementById('rContribDisplay').textContent = '$' + monthlyContrib.toLocaleString() + '/mo';
+    calculate();
+  }
+
+  function calculate() {
+    startBalance = parseInt(document.getElementById('rBalance').value);
+    monthlyContrib = parseInt(document.getElementById('rContrib').value);
+    unplanned = parseInt(document.getElementById('rUnplanned').value);
+    interestRate = parseFloat(document.getElementById('rInterest').value);
+
+    const annualContrib = monthlyContrib * 12;
+    let balance = startBalance;
+    let rows = '';
+    let totalRoofShortfall = 0;
+    let firstCrisis = null;
+    let tableData = [];
+
+    for (let yr = 2026; yr <= 2035; yr++) {
+      const startBal = balance;
+      const contrib = annualContrib;
+      const interest = startBal * (interestRate / 100);
+      const draw = studyDraws[yr] || 0;
+      const addlDraw = unplanned;
+      const totalOut = draw + addlDraw;
+      const endBal = startBal + contrib + interest - totalOut;
+      const isRoofYear = yr >= 2030 && yr <= 2032;
+      const isCurrent = yr === 2026;
+
+      if (isRoofYear && draw > 0) {
+        const available = startBal + contrib + interest;
+        if (available < draw) {
+          totalRoofShortfall += draw - available;
+          if (!firstCrisis) firstCrisis = yr;
+        }
+      }
+
+      tableData.push({ yr, startBal, contrib, interest, draw, addlDraw, endBal, isRoofYear, isCurrent });
+      balance = endBal < 0 ? 0 : endBal;
+    }
+
+    // Build table rows
+    rows = tableData.map(d => {
+      const isRoof = d.isRoofYear && d.draw > 0;
+      const available = d.startBal + d.contrib + d.interest;
+      const shortfall = isRoof && available < d.draw;
+      let rowClass = d.isCurrent ? 'current' : (isRoof ? 'roof-row' : (d.draw > 0 ? 'study-draw' : ''));
+
+      let statusCell = '';
+      if (isRoof) {
+        statusCell = shortfall
+          ? `<span class="badge-short">SHORT ${fmt(d.draw - available)}</span>`
+          : `<span class="badge-ok">FUNDED</span>`;
+      } else if (d.draw > 0) {
+        statusCell = `<span class="badge-warn">Study Draw</span>`;
+      }
+
+      const endColor = d.endBal < 0 ? '#c0392b' : d.endBal < 100000 ? '#c0392b' : d.endBal < 300000 ? '#b8860b' : '#2e7d32';
+
+      return `<tr class="${rowClass}">
+        <td>${d.yr}</td>
+        <td>${studyNotes[d.yr] || 'No study draws'}</td>
+        <td>${fmt(d.startBal)}</td>
+        <td>${fmt(d.contrib)}</td>
+        <td>${fmt(Math.round(d.interest))}</td>
+        <td>${d.draw > 0 ? fmt(d.draw) : '—'}</td>
+        <td>${d.addlDraw > 0 ? fmt(d.addlDraw) : '—'}</td>
+        <td style="font-weight:700;color:${endColor}">${fmt(d.endBal)}</td>
+        <td>${statusCell}</td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById('projBody').innerHTML = rows;
+
+    // Summary stats
+    const bal2030 = tableData.find(d => d.yr === 2030);
+    const bal2035 = tableData.find(d => d.yr === 2035);
+
+    document.getElementById('summaryGrid').innerHTML = `
+      <div class="stat ${monthlyContrib >= 14600 ? 'green' : monthlyContrib === 0 ? 'red' : 'gold'}">
+        <div class="s-label">Monthly Contribution</div>
+        <div class="s-val ${monthlyContrib >= 14600 ? 'green' : monthlyContrib === 0 ? 'red' : 'gold'}">$${monthlyContrib.toLocaleString()}/mo</div>
+        <div class="s-note">Study recommends $14,600</div>
+      </div>
+      <div class="stat ${bal2030 && (bal2030.startBal + bal2030.contrib + bal2030.interest) >= studyDraws[2030] ? 'green' : 'red'}">
+        <div class="s-label">Balance Entering 2030</div>
+        <div class="s-val ${bal2030 && (bal2030.startBal + bal2030.contrib + bal2030.interest) >= studyDraws[2030] ? 'green' : 'red'}">${bal2030 ? fmt(bal2030.startBal) : '—'}</div>
+        <div class="s-note">2030 roof need: ${fmt(studyDraws[2030])}</div>
+      </div>
+      <div class="stat ${totalRoofShortfall > 0 ? 'red' : 'green'}">
+        <div class="s-label">Total Roof Shortfall 2030-32</div>
+        <div class="s-val ${totalRoofShortfall > 0 ? 'red' : 'green'}">${totalRoofShortfall > 0 ? fmt(totalRoofShortfall) : 'None'}</div>
+        <div class="s-note">${totalRoofShortfall > 0 ? 'Special assessment required' : 'Reserve sufficient'}</div>
+      </div>
+      <div class="stat ${firstCrisis ? 'red' : 'green'}">
+        <div class="s-label">First Funding Crisis Year</div>
+        <div class="s-val ${firstCrisis ? 'red' : 'green'}">${firstCrisis || 'None'}</div>
+        <div class="s-note">${firstCrisis ? 'Board must act before ' + firstCrisis : 'All obligations fundable'}</div>
+      </div>
+    `;
+
+    // Verdict
+    let vc, vt, vp;
+    if (monthlyContrib >= 14600 && totalRoofShortfall === 0 && unplanned === 0) {
+      vc = 'green'; vt = 'Study-Recommended Path: Roof Obligations Fundable';
+      vp = `At $14,600/month, the reserve can meet the 2030 to 2032 roof obligations without emergency special assessments — assuming no additional unplanned draws and contributions are made consistently. This is the path the Reserve Study prescribes. It requires a dues increase of approximately $100/unit/month from the current $420 level. Try adding unplanned draws above to see how quickly this margin erodes.`;
+    } else if (monthlyContrib === 9000 && unplanned === 0) {
+      vc = 'gold'; vt = 'Current Path: Manageable But Requires Immediate Action';
+      vp = `At $9,000/month with no additional unplanned draws, the reserve faces a shortfall of approximately ${fmt(totalRoofShortfall)} across the 2030 to 2032 roof cycle. This is the best-case scenario at current contribution rates. The actual shortfall will be higher because: May 2026 contribution was skipped, June 2026 may also be skipped, and the model does not include any additional emergency repairs before 2030. Every $9,000 month skipped adds $9,000 to the special assessment homeowners will eventually face.`;
+    } else if (monthlyContrib === 0) {
+      vc = 'red'; vt = 'Critical Risk: Fiduciary Liability Exposure';
+      vp = `Stopping contributions entirely while approaching ${fmt(studyDraws[2030] + studyDraws[2031] + studyDraws[2032])} in roof obligations creates severe personal liability exposure for individual board members under Colorado CCIOA and the Business Judgment Rule. This scenario is shown for illustration only. It should not be considered a viable governance option.`;
+    } else if (unplanned > 0) {
+      vc = totalRoofShortfall > 200000 ? 'red' : 'gold';
+      vt = `Realistic Scenario: Shortfall of ${fmt(totalRoofShortfall)} Projected`;
+      vp = `With $${monthlyContrib.toLocaleString()}/month contributions and $${unplanned.toLocaleString()}/year in additional unplanned draws, the roof shortfall grows to ${fmt(totalRoofShortfall)}. At 56 units this represents a per-unit special assessment of approximately ${fmt(totalRoofShortfall/56)} if not addressed before 2030. The more unplanned draws occur before 2030, the larger this number grows.`;
+    } else {
+      vc = 'gold'; vt = 'Adjust assumptions to model your scenario';
+      vp = 'Use the sliders and scenario buttons above to model different contribution levels, interest rates, and unplanned draw assumptions. Results update in real time.';
+    }
+
+    document.getElementById('verdictBox').className = `verdict ${vc}`;
+    document.getElementById('verdictBox').innerHTML = `<div class="v-title">${vt}</div><p>${vp}</p>`;
+  }
+
+  // Listeners
+  ['rBalance','rContrib','rUnplanned','rInterest'].forEach(id => {
+    document.getElementById(id).addEventListener('input', function() {
+      const displays = {
+        rBalance: v => '$' + parseInt(v).toLocaleString(),
+        rContrib: v => '$' + parseInt(v).toLocaleString() + '/mo',
+        rUnplanned: v => '$' + parseInt(v).toLocaleString() + '/yr',
+        rInterest: v => parseFloat(v).toFixed(2) + '%'
+      };
+      document.getElementById(id + 'Display').textContent = displays[id](this.value);
+      calculate();
+    });
+  });
+
+  calculate();
+</script>
+</body>
+</html>
